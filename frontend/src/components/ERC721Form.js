@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useWalletClient } from "wagmi"; 
-import { submitTx } from "../services/relayer";
+import { submitTx } from "../../../server/relayer";
 
 function ERC721Form({ contractAddress }) {
   const [to, setTo] = useState("");
