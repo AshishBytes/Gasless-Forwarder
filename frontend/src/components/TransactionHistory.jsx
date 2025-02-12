@@ -4,6 +4,7 @@ const TransactionHistory = () => {
   const [transactions, setTransactions] = useState([]);
 
   useEffect(() => {
+    // For now, use dummy data; you can later integrate real event listening
     const dummyTransactions = [
       { id: 1, type: 'ERC20 Transfer', status: 'Success', timestamp: new Date().toLocaleString() },
       { id: 2, type: 'ERC721 Transfer', status: 'Success', timestamp: new Date().toLocaleString() }

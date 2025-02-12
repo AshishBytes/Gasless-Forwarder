@@ -1,19 +1,11 @@
-// import { defineConfig } from "vite";
-
 export const config = {
   network: {
-    chainId: process.env.VITE_CHAIN_ID || 31337,
-    rpcUrl: process.env.VITE_RPC_URL || "http://localhost:8545",
+    chainId: 31337,
+    rpcUrl: "http://localhost:8545",
   },
   contracts: {
-    gaslessForwarder:
-    process.env.VITE_CONTRACT_FORWARDER_ADDRESS ||
-      "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-    testToken:
-    process.env.VITE_CONTRACT_ERC20_ADDRESS ||
-      "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
-    testNFT:
-    process.env.VITE_CONTRACT_ERC721_ADDRESS ||
-      "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+    gaslessForwarder: "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
+    testToken: "0xA51c1fc2f0D1a1b8494Ed1FE312d7C3a78Ed91C0",
+    testNFT: "0x0DCd1Bf9A1b36cE34237eEaFef220932846BCD82",
   },
 };

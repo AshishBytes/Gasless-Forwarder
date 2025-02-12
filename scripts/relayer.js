@@ -1,4 +1,3 @@
-
 const { ethers } = require("hardhat");
 
 async function relayTransaction(signedTx) {
@@ -10,3 +9,5 @@ async function relayTransaction(signedTx) {
   });
   await tx.wait();
 }
+
+module.exports = { relayTransaction };

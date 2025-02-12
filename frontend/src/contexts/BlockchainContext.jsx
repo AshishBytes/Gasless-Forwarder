@@ -3,8 +3,8 @@ import { ethers } from 'ethers';
 import { config } from '../config';
 import gaslessForwarderAbi from '../abis/GaslessForwarder.json';
 import testTokenAbi from '../abis/TestToken.json';
-// Replace with the TestNFT ABI if available
-import testNFTAbi from '../abis/TestToken.json'; 
+// Assuming TestNFT uses the same structure as TestToken, otherwise import its ABI.
+import testNFTAbi from '../abis/TestToken.json';
 
 export const BlockchainContext = createContext();
 
@@ -26,7 +26,7 @@ export const BlockchainProvider = ({ children }) => {
           config.contracts.gaslessForwarder,
           gaslessForwarderAbi.abi || gaslessForwarderAbi,
           _signer
-          );
+        );
         const testToken = new ethers.Contract(
           config.contracts.testToken,
           testTokenAbi.abi || testTokenAbi,
@@ -43,6 +43,7 @@ export const BlockchainProvider = ({ children }) => {
           testToken,
           testNFT
         });
+        console.log("Contract Instances:", { gaslessForwarder, testToken, testNFT });
       } else {
         console.error("Ethereum provider not found. Please install MetaMask.");
       }
@@ -50,6 +51,7 @@ export const BlockchainProvider = ({ children }) => {
 
     initBlockchain();
   }, []);
+
   return (
     <BlockchainContext.Provider value={{ provider, signer, contractInstances }}>
       {children}
@@ -57,4 +59,4 @@ export const BlockchainProvider = ({ children }) => {
   );
 };
 
-console.log(config) 
+export default BlockchainProvider;

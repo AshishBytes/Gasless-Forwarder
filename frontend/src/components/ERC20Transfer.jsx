@@ -24,41 +24,35 @@ const ERC20Transfer = () => {
       setMessage('');
       const fromAddress = await signer.getAddress();
 
-      // Use the TestToken ABI
-      const tokenInterface = new ethers.utils.Interface(testTokenAbi.abi);
-      // Convert the user-entered amount to wei
+      // Create token interface to encode transferFrom call
+      const tokenInterface = new ethers.utils.Interface(testTokenAbi.abi || testTokenAbi);
       const tokenAmount = ethers.utils.parseEther(amount);
-
-      // Encode the transferFrom call
-      const data = tokenInterface.encodeFunctionData("transferFrom", [
-        fromAddress,
-        recipient,
-        tokenAmount
-      ]);
-
-      // Hardcode a dummy nonce for demonstration; in production, fetch from the forwarder contract
+      
+      // Query the current nonce from the forwarder contract
       const currentNonce = await contractInstances.gaslessForwarder.getNonce(fromAddress);
 
-      // Build the ForwardRequest
+      // Build the ForwardRequest with fixed gas value (e.g., 100000)
       const forwardRequest = {
         from: fromAddress,
         to: config.contracts.testToken,
-        value: 0,
+        value: tokenAmount,
         gas: 100000,
-        nonce: currentNonce.toString(),  // must match what the contract expects
-        data: data
+        nonce: currentNonce.toNumber(), // ensure it's a number
+        data: tokenInterface.encodeFunctionData("transferFrom", [fromAddress, recipient, tokenAmount])
       };
 
-      if (!contractInstances || !contractInstances.gaslessForwarder) {
-        setMessage("GaslessForwarder contract not loaded yet.");
-        return;
-      }
-
-      // Sign the forward request
+      // Sign the request using EIP-712
       const signature = await signTx(signer, forwardRequest);
-
-      // Execute via the GaslessForwarder
-      const tx = await contractInstances.gaslessForwarder.execute(forwardRequest, signature);
+      
+      // IMPORTANT: Ensure that the user has approved the GaslessForwarder to spend tokens.
+      // (For example, using TestToken.approve(forwarderAddress, amount))
+      const tx = await contractInstances.gaslessForwarder.forwardERC20(
+        config.contracts.testToken,
+        fromAddress,
+        recipient,
+        tokenAmount,
+        signature
+      );
       await tx.wait();
 
       setMessage('Transfer successful!');
@@ -79,12 +73,12 @@ const ERC20Transfer = () => {
       </div>
       <div className="mb-2">
         <label className="block mb-1">Amount:</label>
-        <input
-          type="number"
-          className="border rounded p-2 w-full"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          placeholder="Enter token amount"
+        <input 
+          type="number" 
+          className="border rounded p-2 w-full" 
+          value={amount} 
+          onChange={(e) => setAmount(e.target.value)} 
+          placeholder="Enter token amount" 
         />
       </div>
       <Button onClick={handleTransfer} disabled={loading}>

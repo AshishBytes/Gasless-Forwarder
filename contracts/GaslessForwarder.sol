@@ -7,17 +7,83 @@ import "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import "@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol";
 import "@openzeppelin/contracts/utils/Address.sol";
 
-contract GaslessForwarder is MinimalForwarder {
+contract GaslessForwarder is MinimalForwarder, IERC721Receiver {
     using Address for address;
 
-    // Security Check 1: Enhanced Nonce Verification
+    // Modifier for nonce validation
     modifier validateNonce(address from, uint256 nonce) {
         require(nonce == _nonces[from], "Invalid nonce");
-        _nonces[from]++;
         _;
     }
 
-    // Security Check 2: ERC-721 Receiver Verification
+    // Implementation of IERC721Receiver's function
+    function onERC721Received(
+        address, // operator
+        address, // from
+        uint256, // tokenId
+        bytes calldata // data
+    ) external pure override returns (bytes4) {
+        return this.onERC721Received.selector;
+    }
+
+    function forwardERC721(
+        address token,
+        address from,
+        address to,
+        uint256 tokenId,
+        bytes memory signature
+    ) external validateNonce(from, _nonces[from]) {
+        // Build the forward request for ERC721 safeTransferFrom
+        bytes4 transferSelector = bytes4(
+            keccak256("safeTransferFrom(address,address,uint256)")
+        );
+        ForwardRequest memory req = ForwardRequest({
+            from: from,
+            to: token,
+            value: tokenId, // dummy value for consistency
+            gas: gasleft(),
+            nonce: _nonces[from],
+            data: abi.encodeWithSelector(transferSelector, from, to, tokenId)
+        });
+
+        require(verify(req, signature), "Invalid signature");
+
+        IERC721(token).safeTransferFrom(from, to, tokenId);
+        require(
+            _checkOnERC721Received(address(this), from, to, tokenId, ""),
+            "Transfer to non ERC721Receiver"
+        );
+    }
+
+    // Forward ERC20 using transferFrom, assuming user has approved the forwarder.
+    function forwardERC20(
+        address token,
+        address from,
+        address to,
+        uint256 amount,
+        bytes memory signature
+    ) external validateNonce(from, _nonces[from]) {
+        bytes4 transferFromSelector = IERC20(token).transferFrom.selector;
+
+        // Use the same fixed gas value as in the frontend
+        uint256 fixedGas = 100000;
+
+        ForwardRequest memory req = ForwardRequest({
+            from: from,
+            to: token,
+            value: amount,
+            gas: fixedGas,
+            nonce: _nonces[from],
+            data: abi.encodeWithSelector(transferFromSelector, from, to, amount)
+        });
+        require(verify(req, signature), "Invalid signature");
+        require(
+            IERC20(token).transferFrom(from, to, amount),
+            "ERC20 transfer failed"
+        );
+    }
+
+    // Internal helper for ERC721 receiver check.
     function _checkOnERC721Received(
         address operator,
         address from,
@@ -41,54 +107,7 @@ contract GaslessForwarder is MinimalForwarder {
         }
         return true;
     }
-
-    function forwardERC721(
-        address token,
-        address from,
-        address to,
-        uint256 tokenId,
-        bytes memory signature
-    ) external validateNonce(from, _nonces[from]) {
-        // Explicitly use the 3-argument version's selector
-        bytes4 transferSelector = bytes4(
-            keccak256("safeTransferFrom(address,address,uint256)")
-        );
-
-        ForwardRequest memory req = ForwardRequest({
-            from: from,
-            to: token,
-            value: tokenId,
-            gas: gasleft(),
-            nonce: _nonces[from],
-            data: abi.encodeWithSelector(
-                transferSelector, // Use explicit selector here
-                from,
-                to,
-                tokenId
-            )
-        });
-
-        // Rest of the function remains same
-        require(verify(req, signature), "Invalid signature");
-
-        // Call the 3-argument version explicitly
-        IERC721(token).safeTransferFrom(from, to, tokenId);
-        require(
-            _checkOnERC721Received(address(this), from, to, tokenId, ""),
-            "Transfer to non ERC721Receiver"
-        );
-    }
-
-    // Additional Security: Reentrancy Guard
-    mapping(address => uint256) private _status;
-    modifier nonReentrant() {
-        require(_status[msg.sender] != 1, "Reentrant call");
-        _status[msg.sender] = 1;
-        _;
-        _status[msg.sender] = 0;
-    }
-
-    function getNonce(address from) public view returns (uint256) {
+    function getNonce(address from) external view returns (uint256) {
         return _nonces[from];
     }
 }

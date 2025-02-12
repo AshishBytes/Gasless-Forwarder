@@ -9,7 +9,7 @@ frontend/node_modules/
 # .env.production
 
 # Build artifacts
-artifacts/
+# artifacts/
 cache/
 typechain-types/
 coverage/
