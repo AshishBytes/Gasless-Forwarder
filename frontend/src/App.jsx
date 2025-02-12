@@ -5,6 +5,8 @@ import ERC721Form from './components/ERC721Form';
 import TransactionHistory from './components/TransactionHistory';
 import { BlockchainProvider } from './contexts/BlockchainContext';
 import ErrorBoundary from './ErrorBoundary';
+import TokenBalance from './components/TokenBalance';
+import NFTStatusList from './components/NFTStatusList';
 
 function App() {
   return (
@@ -18,7 +20,9 @@ function App() {
                 path="/"
                 element={
                   <div>
+                    <TokenBalance /> {/* Here is the balance display */}
                     <ERC20Transfer />
+                    <NFTStatusList start={1} end={10} />
                     <ERC721Form />
                     <TransactionHistory />
                   </div>
