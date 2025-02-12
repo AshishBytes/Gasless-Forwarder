@@ -1,13 +1,15 @@
-export default function AddressInput({ label, value, onChange }) {
+import React from 'react';
+
+const AddressInput = ({ value, onChange, placeholder = "Enter address" }) => {
   return (
-    <div>
-      <label className="block text-sm font-medium">{label}</label>
-      <input
-        type="text"
-        className="mt-1 block w-full rounded-md border p-2"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
-  )
-}
+    <input
+      type="text"
+      className="border rounded p-2 w-full"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+    />
+  );
+};
+
+export default AddressInput;

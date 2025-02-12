@@ -1,29 +1,30 @@
-import { ethers } from "ethers";
-import { CONFIG } from "../config";
+import { ethers } from 'ethers';
+import { config } from '../config';
 
-export const signGaslessTransaction = async (
-  userAddress,
-  tokenAddress,
-  recipient,
-  amountOrTokenId,
-  isERC20
-) => {
-  const provider = new ethers.providers.JsonRpcProvider(CONFIG.RPC_URL);
-  const signer = provider.getSigner(userAddress);
+export const signTx = async (signer, request) => {
+  try {
+    const domain = {
+      name: 'MinimalForwarder',
+      version: '0.0.1',
+      chainId: await signer.getChainId(),
+      verifyingContract: config.contracts.gaslessForwarder
+    };
 
-  const forwarderInterface = new ethers.utils.Interface([
-    "function forwardERC20(address,address,address,uint256,bytes)",
-    "function forwardERC721(address,address,address,uint256,bytes)",
-  ]);
+    const types = {
+      ForwardRequest: [
+        { name: 'from', type: 'address' },
+        { name: 'to', type: 'address' },
+        { name: 'value', type: 'uint256' },
+        { name: 'gas', type: 'uint256' },
+        { name: 'nonce', type: 'uint256' },
+        { name: 'data', type: 'bytes' }
+      ]
+    };
 
-  const data = forwarderInterface.encodeFunctionData(
-    isERC20 ? "forwardERC20" : "forwardERC721",
-    [tokenAddress, userAddress, recipient, amountOrTokenId, "0x"]
-  );
-
-  return signer.signTransaction({
-    to: CONFIG.FORWARDER_ADDRESS,
-    data: data,
-    gasLimit: 500000,
-  });
+    const signature = await signer._signTypedData(domain, types, request);
+    return signature;
+  } catch (error) {
+    console.error("Error signing transaction:", error);
+    throw error;
+  }
 };

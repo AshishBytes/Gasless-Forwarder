@@ -1,27 +1,22 @@
-import { createConfig, http } from 'wagmi'
-import { mainnet } from 'wagmi/chains'
-import { metaMask } from 'wagmi/connectors'
+import { createClient, chain, configureChains } from 'wagmi';
+import { publicProvider } from 'wagmi/providers/public';
+import { InjectedConnector } from 'wagmi/connectors/injected';
 
-// Hardhat configuration
-const hardhatChain = {
-  id: 31337,
-  name: 'Hardhat',
-  network: 'hardhat',
-  nativeCurrency: {
-    name: 'ETH',
-    symbol: 'ETH',
-    decimals: 18,
-  },
-  rpcUrls: {
-    default: { http: ['http://localhost:8545'] },
-  },
-}
+const { chains, provider, webSocketProvider } = configureChains(
+  [chain.goerli],
+  [publicProvider()]
+);
 
-export const config = createConfig({
+const client = createClient({
   autoConnect: true,
-  connectors: [metaMask()], // Only MetaMask connector
-  chains: [hardhatChain],
-  transports: {
-    [hardhatChain.id]: http(),
-  },
-})
+  connectors: [
+    new InjectedConnector({
+      chains,
+      options: { shimDisconnect: true },
+    }),
+  ],
+  provider,
+  webSocketProvider,
+});
+
+export { client, chains };

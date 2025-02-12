@@ -1,109 +1,98 @@
-import { useState } from 'react';
-import { useAccount, useSignTypedData } from 'wagmi';
-import { id, hexlify, concat, parseUnits, AbiCoder } from 'ethers';
-import { CONFIG } from '../config';
+import React, { useState, useContext } from 'react';
+import { ethers } from 'ethers';
+import { BlockchainContext } from '../contexts/BlockchainContext';
+import Button from './UI/Button';
+import AddressInput from './UI/AddressInput';
+import { config } from '../config';
+import testTokenAbi from '../abis/TestToken.json';
+import { signTx } from '../utils/signTx';
 
-export default function ERC20Transfer() {
+const ERC20Transfer = () => {
+  const { contractInstances, signer } = useContext(BlockchainContext);
   const [recipient, setRecipient] = useState('');
   const [amount, setAmount] = useState('');
-  const { address } = useAccount();
-  const { signTypedDataAsync } = useSignTypedData();
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
+  const handleTransfer = async () => {
+    if (!recipient || !amount) {
+      setMessage('Please enter recipient and amount');
+      return;
+    }
     try {
+      setLoading(true);
+      setMessage('');
+      const fromAddress = await signer.getAddress();
+
+      // Use the TestToken ABI
+      const tokenInterface = new ethers.utils.Interface(testTokenAbi.abi);
+      // Convert the user-entered amount to wei
+      const tokenAmount = ethers.utils.parseEther(amount);
+
+      // Encode the transferFrom call
+      const data = tokenInterface.encodeFunctionData("transferFrom", [
+        fromAddress,
+        recipient,
+        tokenAmount
+      ]);
+
+      // Hardcode a dummy nonce for demonstration; in production, fetch from the forwarder contract
+      const nonce = 0;
+
+      // Build the ForwardRequest
       const forwardRequest = {
-        from: address,
-        to: CONFIG.ERC20_ADDRESS,
-        value: '0',
-        gas: '1000000',
-        nonce: Date.now().toString(),
-        data: hexlify(
-          concat([
-            id('transfer(address,uint256)').slice(0, 10),
-            AbiCoder.defaultAbiCoder().encode(
-              ['address', 'uint256'],
-              [recipient, parseUnits(amount, 18)]
-            )
-          ])
-        )
+        from: fromAddress,
+        to: config.contracts.testToken,
+        value: 0,
+        gas: 100000,
+        nonce: nonce,
+        data: data
       };
 
-      const signature = await signTypedDataAsync({
-        domain: {
-          name: 'GaslessForwarder',
-          version: '1',
-          chainId: CONFIG.CHAIN_ID,
-          verifyingContract: CONFIG.FORWARDER_ADDRESS
-        },
-        types: {
-          ForwardRequest: [
-            { name: 'from', type: 'address' },
-            { name: 'to', type: 'address' },
-            { name: 'value', type: 'uint256' },
-            { name: 'gas', type: 'uint256' },
-            { name: 'nonce', type: 'uint256' },
-            { name: 'data', type: 'bytes' }
-          ]
-        },
-        value: forwardRequest
-      });
+      if (!contractInstances || !contractInstances.gaslessForwarder) {
+        setMessage("GaslessForwarder contract not loaded yet.");
+        return;
+      }
 
-      const response = await fetch(CONFIG.RELAYER_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ request: forwardRequest, signature })
-      });
+      // Sign the forward request
+      const signature = await signTx(signer, forwardRequest);
 
-      if (!response.ok) throw new Error('Relay failed');
-      
-      alert('Transaction submitted successfully!');
+      // Execute via the GaslessForwarder
+      const tx = await contractInstances.gaslessForwarder.execute(forwardRequest, signature);
+      await tx.wait();
+
+      setMessage('Transfer successful!');
     } catch (error) {
-      console.error('Transfer error:', error);
-      alert(`Error: ${error.message}`);
+      console.error(error);
+      setMessage('Transfer failed: ' + error.message);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="p-4 border rounded-lg shadow-md">
-      <h2 className="text-xl font-bold mb-4">ERC-20 Transfer</h2>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Recipient Address
-          </label>
-          <input
-            type="text"
-            className="w-full p-2 border rounded"
-            placeholder="0x..."
-            value={recipient}
-            onChange={(e) => setRecipient(e.target.value)}
-            required
-          />
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Amount (TST)
-          </label>
-          <input
-            type="number"
-            className="w-full p-2 border rounded"
-            placeholder="0.0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600"
-        >
-          Send Gasless Transfer
-        </button>
-      </form>
+    <div className="border p-4 mb-4">
+      <h2 className="text-xl font-semibold mb-2">ERC-20 Transfer (Gasless)</h2>
+      <div className="mb-2">
+        <label className="block mb-1">Recipient Address:</label>
+        <AddressInput value={recipient} onChange={setRecipient} />
+      </div>
+      <div className="mb-2">
+        <label className="block mb-1">Amount:</label>
+        <input
+          type="number"
+          className="border rounded p-2 w-full"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          placeholder="Enter token amount"
+        />
+      </div>
+      <Button onClick={handleTransfer} disabled={loading}>
+        {loading ? 'Processing...' : 'Transfer ERC20'}
+      </Button>
+      {message && <p className="mt-2 text-sm">{message}</p>}
     </div>
   );
-}
+};
+
+export default ERC20Transfer;

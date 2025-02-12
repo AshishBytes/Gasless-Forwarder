@@ -1,25 +1,35 @@
-import { useAccount } from 'wagmi';
-import { ConnectButton } from '@rainbow-me/rainbowkit';
+import React from 'react';
+import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import ERC20Transfer from './components/ERC20Transfer';
 import ERC721Form from './components/ERC721Form';
 import TransactionHistory from './components/TransactionHistory';
+import { BlockchainProvider } from './contexts/BlockchainContext';
+import ErrorBoundary from './ErrorBoundary';
 
-export default function App() {
-  const { address } = useAccount();
-
+function App() {
   return (
-    <div className="p-4">
-      <h1 className="text-2xl mb-4">Gasless Forwarder</h1>
-      
-      {!address ? (
-        <ConnectButton />
-      ) : (
-        <>
-          <ERC20Transfer />
-          <ERC721Form />
-          <TransactionHistory />
-        </>
-      )}
-    </div>
+    <BlockchainProvider>
+      <ErrorBoundary>
+        <div className="container mx-auto p-4">
+          <h1 className="text-2xl font-bold mb-4">Gasless Forwarder DApp</h1>
+          <Router>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <div>
+                    <ERC20Transfer />
+                    <ERC721Form />
+                    <TransactionHistory />
+                  </div>
+                }
+              />
+            </Routes>
+          </Router>
+        </div>
+      </ErrorBoundary>
+    </BlockchainProvider>
   );
 }
+
+export default App;
