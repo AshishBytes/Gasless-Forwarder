@@ -37,7 +37,7 @@ const ERC20Transfer = () => {
       ]);
 
       // Hardcode a dummy nonce for demonstration; in production, fetch from the forwarder contract
-      const nonce = 0;
+      const currentNonce = await contractInstances.gaslessForwarder.getNonce(fromAddress);
 
       // Build the ForwardRequest
       const forwardRequest = {
@@ -45,7 +45,7 @@ const ERC20Transfer = () => {
         to: config.contracts.testToken,
         value: 0,
         gas: 100000,
-        nonce: nonce,
+        nonce: currentNonce.toString(),  // must match what the contract expects
         data: data
       };
 

@@ -87,4 +87,8 @@ contract GaslessForwarder is MinimalForwarder {
         _;
         _status[msg.sender] = 0;
     }
+
+    function getNonce(address from) public view returns (uint256) {
+        return _nonces[from];
+    }
 }
