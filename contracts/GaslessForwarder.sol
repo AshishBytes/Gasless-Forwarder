@@ -33,21 +33,23 @@ contract GaslessForwarder is MinimalForwarder, IERC721Receiver {
         uint256 tokenId,
         bytes memory signature
     ) external validateNonce(from, _nonces[from]) {
-        // Build the forward request for ERC721 safeTransferFrom
         bytes4 transferSelector = bytes4(
             keccak256("safeTransferFrom(address,address,uint256)")
         );
+        // Use a fixed gas value that matches the frontend
+        uint256 fixedGas = 100000;
         ForwardRequest memory req = ForwardRequest({
             from: from,
             to: token,
-            value: tokenId, // dummy value for consistency
-            gas: gasleft(),
+            value: tokenId, // using tokenId in the value field per design
+            gas: fixedGas,
             nonce: _nonces[from],
             data: abi.encodeWithSelector(transferSelector, from, to, tokenId)
         });
 
         require(verify(req, signature), "Invalid signature");
 
+        // Execute the transfer
         IERC721(token).safeTransferFrom(from, to, tokenId);
         require(
             _checkOnERC721Received(address(this), from, to, tokenId, ""),
