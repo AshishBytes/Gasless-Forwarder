@@ -6,27 +6,32 @@ const TransactionHistory = () => {
   const [transactions, setTransactions] = useState([]);
 
   useEffect(() => {
-    // Subscribe to ERC20 Transfer events
+    const addTransaction = (tx) => {
+      setTransactions(prev => [tx, ...prev]);
+    };
+
     if (contractInstances && contractInstances.testToken) {
       contractInstances.testToken.on("Transfer", (from, to, value, event) => {
-        setTransactions(prev => [
-          ...prev,
-          { id: event.transactionHash, type: 'ERC20 Transfer', status: 'Success', timestamp: new Date().toLocaleString() }
-        ]);
+        addTransaction({
+          id: event.transactionHash,
+          type: 'ERC20 Transfer',
+          status: 'Success',
+          timestamp: new Date().toLocaleString()
+        });
       });
     }
 
-    // Subscribe to ERC721 Transfer events
     if (contractInstances && contractInstances.testNFT) {
       contractInstances.testNFT.on("Transfer", (from, to, tokenId, event) => {
-        setTransactions(prev => [
-          ...prev,
-          { id: event.transactionHash, type: 'ERC721 Transfer', status: 'Success', timestamp: new Date().toLocaleString() }
-        ]);
+        addTransaction({
+          id: event.transactionHash,
+          type: 'ERC721 Transfer',
+          status: 'Success',
+          timestamp: new Date().toLocaleString()
+        });
       });
     }
 
-    // Cleanup subscriptions when component unmounts
     return () => {
       if (contractInstances && contractInstances.testToken) {
         contractInstances.testToken.removeAllListeners("Transfer");
