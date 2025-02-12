@@ -1,16 +1,41 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
+import { BlockchainContext } from '../contexts/BlockchainContext';
 
 const TransactionHistory = () => {
+  const { contractInstances } = useContext(BlockchainContext);
   const [transactions, setTransactions] = useState([]);
 
   useEffect(() => {
-    // For now, use dummy data; you can later integrate real event listening
-    const dummyTransactions = [
-      { id: 1, type: 'ERC20 Transfer', status: 'Success', timestamp: new Date().toLocaleString() },
-      { id: 2, type: 'ERC721 Transfer', status: 'Success', timestamp: new Date().toLocaleString() }
-    ];
-    setTransactions(dummyTransactions);
-  }, []);
+    // Subscribe to ERC20 Transfer events
+    if (contractInstances && contractInstances.testToken) {
+      contractInstances.testToken.on("Transfer", (from, to, value, event) => {
+        setTransactions(prev => [
+          ...prev,
+          { id: event.transactionHash, type: 'ERC20 Transfer', status: 'Success', timestamp: new Date().toLocaleString() }
+        ]);
+      });
+    }
+
+    // Subscribe to ERC721 Transfer events
+    if (contractInstances && contractInstances.testNFT) {
+      contractInstances.testNFT.on("Transfer", (from, to, tokenId, event) => {
+        setTransactions(prev => [
+          ...prev,
+          { id: event.transactionHash, type: 'ERC721 Transfer', status: 'Success', timestamp: new Date().toLocaleString() }
+        ]);
+      });
+    }
+
+    // Cleanup subscriptions when component unmounts
+    return () => {
+      if (contractInstances && contractInstances.testToken) {
+        contractInstances.testToken.removeAllListeners("Transfer");
+      }
+      if (contractInstances && contractInstances.testNFT) {
+        contractInstances.testNFT.removeAllListeners("Transfer");
+      }
+    };
+  }, [contractInstances]);
 
   return (
     <div className="border p-4 mb-4">

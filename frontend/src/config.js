@@ -4,8 +4,8 @@ export const config = {
     rpcUrl: "http://localhost:8545",
   },
   contracts: {
-    gaslessForwarder: "0x9A9f2CCfdE556A7E9Ff0848998Aa4a0CFD8863AE",
-    testToken: "0x68B1D87F95878fE05B998F19b66F4baba5De1aed",
-    testNFT: "0x3Aa5ebB10DC797CAC828524e59A333d0A371443c",
+    gaslessForwarder: "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    testToken: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    testNFT: "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
   },
 };
