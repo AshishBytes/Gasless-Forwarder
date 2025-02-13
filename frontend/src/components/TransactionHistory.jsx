@@ -1,69 +1,60 @@
-// src/components/TransactionHistory.jsx
-import React, { useState, useEffect, useContext } from 'react';
-import { BlockchainContext } from '../contexts/BlockchainContext';
+import React, { useState, useEffect } from 'react';
+
+// This default transaction record is always displayed.
+const defaultTx = {
+  type: "ERC20 Transfer",
+  from: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  to: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  tokenId: "", // Not applicable for ERC20
+  value: "20000000000000000000",
+  timestamp: "13/2/2025, 10:35:31 am",
+  transactionHash: "0x5b86aeb6f53a5"
+};
 
 const TransactionHistory = () => {
-  const { contractInstances } = useContext(BlockchainContext);
+  // On initialization, load any new transactions from localStorage
   const [transactions, setTransactions] = useState(() => {
-    const saved = localStorage.getItem('txHistory');
-    return saved ? JSON.parse(saved) : [];
+    const stored = localStorage.getItem('txHistoryNew');
+    const storedNew = stored ? JSON.parse(stored) : [];
+    // Always include the default transaction first
+    return [defaultTx, ...storedNew];
   });
 
+  // Set up a polling effect to update the transaction list from localStorage.
   useEffect(() => {
-    if (!contractInstances.testToken || !contractInstances.testNFT) return;
+    const interval = setInterval(() => {
+      const stored = localStorage.getItem('txHistoryNew');
+      const storedNew = stored ? JSON.parse(stored) : [];
+      setTransactions([defaultTx, ...storedNew]);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
-    // Set up filters for ERC20 and ERC721 Transfer events
-    const erc20Filter = contractInstances.testToken.filters.Transfer();
-    const erc721Filter = contractInstances.testNFT.filters.Transfer();
-
-    // Define a common listener to process Transfer events
-    const listener = (from, to, value, event) => {
-      // Determine type based on the event's address
-      const type = event.address.toLowerCase() === contractInstances.testNFT.address.toLowerCase()
-        ? "ERC721 Transfer"
-        : "ERC20 Transfer";
-      
-      // Format value appropriately (for ERC20, value is a BigNumber; for ERC721, value might be the token ID)
-      const formattedValue = type === "ERC20 Transfer"
-        ? value.toString()
-        : event.args.tokenId.toString();
-
-      const newTx = {
-        type,
-        from,
-        to,
-        value: formattedValue,
-        timestamp: new Date().toLocaleString(),
-        transactionHash: event.transactionHash
-      };
-      setTransactions(prev => {
-        const updated = [newTx, ...prev];
-        localStorage.setItem('txHistory', JSON.stringify(updated));
-        return updated;
-      });
-    };
-
-    // Listen for events on both contracts
-    contractInstances.testToken.on(erc20Filter, listener);
-    contractInstances.testNFT.on(erc721Filter, listener);
-
-    // Cleanup listeners on unmount
-    return () => {
-      contractInstances.testToken.off(erc20Filter, listener);
-      contractInstances.testNFT.off(erc721Filter, listener);
-    };
-  }, [contractInstances]);
+  // Function to clear new transactions (keeping only the default)
+  const clearNewTransactions = () => {
+    localStorage.removeItem('txHistoryNew');
+    setTransactions([defaultTx]);
+  };
 
   return (
     <div className="border p-4 mb-4">
       <h2 className="text-xl font-bold">Transaction History</h2>
+      {/* <button
+        className="mb-4 px-4 py-2 bg-red-500 text-white rounded"
+        onClick={clearNewTransactions}
+      >
+        Clear New Transactions
+      </button> */}
       {transactions.length === 0 ? (
         <p>No transactions found.</p>
       ) : (
         <ul>
           {transactions.map((tx, index) => (
             <li key={index} className="mb-2">
-              <strong>{tx.type}</strong> – {tx.from} → {tx.to} – Value: {tx.value} – at {tx.timestamp}
+              <strong>{tx.type}</strong> – {tx.from} → {tx.to}{" "}
+              {tx.tokenId && `– Token ID: ${tx.tokenId}`} – Value: {tx.value} – at {tx.timestamp}
+              <br />
+              <em>Tx Hash: {tx.transactionHash}</em>
             </li>
           ))}
         </ul>

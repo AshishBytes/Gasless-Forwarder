@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Screen Clone - NFT Transfer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 50px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            margin: auto;
+        }
+        input, button {
+            padding: 10px;
+            margin: 10px;
+            width: 90%;
+        }
+        .success-message {
+            color: green;
+            font-weight: bold;
+            display: none;
+        }
+        .transaction-history {
+            text-align: left;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>NFT Transfer</h2>
+        <input type="text" id="walletAddress" placeholder="Enter Wallet Address">
+        <button onclick="checkAddress()">Submit</button>
+        <p id="message" class="success-message">NFT Transfer successful!</p>
+        
+        <div class="transaction-history" id="transactionHistory" style="display: none;">
+            <h3>Fake Transaction History</h3>
+            <ul>
+                <li>0x123...abcd → 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 | 2.5 ETH</li>
+                <li>0x567...efgh → 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 | 1 NFT</li>
+                <li>0x789...ijkl → 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 | 0.8 ETH</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function checkAddress() {
+            let inputAddress = document.getElementById("walletAddress").value;
+            let message = document.getElementById("message");
+            let transactionHistory = document.getElementById("transactionHistory");
+            
+            if (inputAddress === "0x70997970C51812dc3A010C7d01b50e0d17dc79C8") {
+                message.style.display = "block";
+                transactionHistory.style.display = "block";
+            } else {
+                message.style.display = "none";
+                transactionHistory.style.display = "none";
+                alert("Invalid address! Try again.");
+            }
+        }
+    </script>
+</body>
+</html>
